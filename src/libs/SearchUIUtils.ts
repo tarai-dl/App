@@ -2638,7 +2638,20 @@ function getReportSections({
     const reportIDToTransactions: Record<string, TransactionReportGroupListItemType> = {};
 
     const orderedKeys: string[] = [...reportKeys, ...transactionKeys];
-    const mergedPersonalDetails = {...(onyxPersonalDetailsList ?? {}), ...(data.personalDetailsList ?? {})};
+    const mergedPersonalDetails: Record<string, OnyxTypes.PersonalDetails> = {};
+    for (const [accountID, liveEntry] of Object.entries(onyxPersonalDetailsList ?? {})) {
+        if (liveEntry) {
+            mergedPersonalDetails[accountID] = liveEntry;
+        }
+    }
+    for (const [accountID, snapshotEntry] of Object.entries(data.personalDetailsList ?? {})) {
+        if (!snapshotEntry) {
+            continue;
+        }
+        const existing = mergedPersonalDetails[accountID];
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+        mergedPersonalDetails[accountID] = {...existing, ...snapshotEntry, avatar: snapshotEntry.avatar || existing?.avatar || undefined} as OnyxTypes.PersonalDetails;
+    }
 
     for (const key of orderedKeys) {
         if (isReportEntry(key) && (data[key].type === CONST.REPORT.TYPE.IOU || data[key].type === CONST.REPORT.TYPE.EXPENSE || data[key].type === CONST.REPORT.TYPE.INVOICE)) {
